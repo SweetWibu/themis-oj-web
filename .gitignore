@@ -1,0 +1,22 @@
+# Dữ liệu cá nhân, tài khoản, bài nộp, khóa bảo mật và cấu hình đường dẫn máy cá nhân
+data/
+*.json.tmp
+
+# Thư mục biên dịch và đóng gói tạm của .NET / Visual Studio
+bin/
+obj/
+Release-Package/
+.vs/
+.vscode/
+.dotnet/
+*.user
+*.suo
+*.pdb
+
+# File nén phát hành (nên đăng ở GitHub Releases thay vì commit vào repo)
+*.zip
+
+# Log / file tạm
+*.log
+Thumbs.db
+.DS_Store

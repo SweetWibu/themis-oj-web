@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Themis OJ - Hệ thống chấm bài lập trình thi đấu</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-wrapper hidden">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-logo">⚡</div>
+        <div>
+          <h1 id="login-contest-title">Themis OJ</h1>
+          <p class="muted">Hệ thống chấm bài lập trình thi đấu qua Radmin VPN</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="form-stack">
+        <div class="field">
+          <label for="login-username">Tên đăng nhập</label>
+          <input id="login-username" type="text" autocomplete="username" required placeholder="Nhập tên tài khoản..." />
+        </div>
+        <div class="field">
+          <label for="login-password">Mật khẩu</label>
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu..." />
+        </div>
+        <div id="login-error" class="alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Đăng nhập</button>
+      </form>
+
+      <div id="login-network-info" class="network-pill">
+        Đang kiểm tra mạng Radmin VPN...
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="app-view" class="hidden">
+    <header class="navbar">
+      <div class="nav-left">
+        <span class="nav-brand">⚡ <span id="nav-contest-title">Themis OJ</span></span>
+        <nav class="nav-tabs">
+          <button class="nav-tab active" data-tab="problems">Bài tập & Nộp bài</button>
+          <button class="nav-tab" data-tab="leaderboard">Bảng xếp hạng</button>
+          <button class="nav-tab hidden" id="nav-admin-tab" data-tab="admin">Quản trị</button>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <span id="nav-radmin-badge" class="badge badge-info" title="Địa chỉ Radmin VPN của máy chủ">Radmin</span>
+        <span id="nav-user-label" class="user-pill"></span>
+        <button id="btn-change-pw" class="btn btn-ghost btn-sm">Đổi mật khẩu</button>
+        <button id="btn-logout" class="btn btn-outline btn-sm">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: PROBLEMS & SUBMIT -->
+      <section id="tab-problems" class="tab-panel active">
+        <div class="oj-layout">
+          <aside class="problem-sidebar card">
+            <div class="card-header">
+              <h3>Danh sách bài tập</h3>
+              <button id="btn-refresh-problems" class="btn btn-ghost btn-xs" title="Làm mới">↻</button>
+            </div>
+            <div id="problem-list" class="problem-list"></div>
+          </aside>
+
+          <div class="problem-main">
+            <div id="problem-empty" class="card empty-state">
+              Chọn một bài tập ở danh sách bên trái để xem đề và nộp bài.
+            </div>
+
+            <div id="problem-detail" class="hidden">
+              <div class="card problem-header-card">
+                <div class="problem-title-row">
+                  <div>
+                    <span id="prob-code-badge" class="code-pill"></span>
+                    <h2 id="prob-title"></h2>
+                  </div>
+                  <div class="problem-limits">
+                    <span id="prob-score-limit" class="limit-pill"></span>
+                    <span id="prob-time-limit" class="limit-pill"></span>
+                    <span id="prob-mem-limit" class="limit-pill"></span>
+                    <span id="prob-test-count" class="limit-pill hidden"></span>
+                    <a id="prob-stmt-file" class="btn btn-outline btn-xs hidden" target="_blank">📄 Tải file đề bài</a>
+                  </div>
+                </div>
+                <pre id="prob-statement" class="statement-box"></pre>
+              </div>
+
+              <!-- SUBMIT CODE CARD -->
+              <div class="card">
+                <div class="card-header">
+                  <h3>Nộp bài</h3>
+                  <div class="submit-controls">
+                    <select id="submit-lang" class="select-input">
+                      <option value="cpp">C++ (.cpp)</option>
+                      <option value="c">C (.c)</option>
+                      <option value="py">Python (.py)</option>
+                      <option value="pas">Pascal (.pas)</option>
+                      <option value="java">Java (.java)</option>
+                    </select>
+                    <label class="btn btn-outline btn-sm file-upload-btn">
+                      Chọn file code
+                      <input id="submit-file" type="file" accept=".cpp,.c,.py,.pas,.java,.txt" hidden />
+                    </label>
+                  </div>
+                </div>
+                <textarea id="submit-code" class="code-editor" spellcheck="false" placeholder="Dán mã nguồn của bạn vào đây hoặc chọn file từ máy..."></textarea>
+                <div class="submit-footer">
+                  <span id="submit-feedback" class="muted"></span>
+                  <button id="btn-submit-code" class="btn btn-primary">Nộp bài cho Themis chấm</button>
+                </div>
+              </div>
+
+              <!-- LATEST SUBMISSION FOR THIS PROBLEM -->
+              <div class="card">
+                <div class="card-header">
+                  <h3>Code đã nộp gần nhất (bài này)</h3>
+                  <div class="latest-actions">
+                    <button id="btn-load-latest" class="btn btn-outline btn-xs hidden">Nạp lại vào khung code</button>
+                    <button id="btn-copy-latest" class="btn btn-ghost btn-xs hidden">Sao chép</button>
+                    <button id="btn-refresh-latest" class="btn btn-ghost btn-xs" title="Kiểm tra kết quả chấm">↻ Cập nhật</button>
+                  </div>
+                </div>
+
+                <div id="latest-empty" class="muted">Bạn chưa nộp bài nào cho bài tập này.</div>
+
+                <div id="latest-box" class="hidden">
+                  <div class="latest-meta">
+                    <span id="latest-status-badge" class="status-badge"></span>
+                    <span>Điểm: <strong id="latest-score">-</strong></span>
+                    <span>Ngôn ngữ: <strong id="latest-lang">-</strong></span>
+                    <span class="muted">Nộp lúc: <span id="latest-submitted-at">-</span></span>
+                    <span class="muted">Chấm lúc: <span id="latest-judged-at">-</span></span>
+                  </div>
+
+                  <div class="sub-split">
+                    <div>
+                      <div class="sub-label">Mã nguồn đã nộp gần nhất:</div>
+                      <pre id="latest-code-view" class="code-view"></pre>
+                    </div>
+                    <div>
+                      <div class="sub-label">Kết quả / Log từ Themis:</div>
+                      <pre id="latest-log-view" class="log-view"></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEADERBOARD -->
+      <section id="tab-leaderboard" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Bảng xếp hạng</h2>
+              <p id="lb-sync-info" class="muted">Đồng bộ tự động từ Themis Logs</p>
+            </div>
+            <div class="lb-actions">
+              <label class="checkbox-inline">
+                <input id="lb-auto-refresh" type="checkbox" checked />
+                Cập nhật tức thời (Real-time)
+              </label>
+              <button id="btn-refresh-lb" class="btn btn-outline btn-sm">↻ Làm mới</button>
+              <a href="/api/leaderboard/csv" class="btn btn-primary btn-sm">Xuất CSV</a>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="lb-table" class="data-table lb-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ADMIN -->
+      <section id="tab-admin" class="tab-panel hidden">
+        <div class="admin-subtabs">
+          <button class="btn btn-sm admin-subtab active" data-subtab="users">Quản lý tài khoản</button>
+          <button class="btn btn-sm admin-subtab" data-subtab="problems">Quản lý bài tập</button>
+          <button class="btn btn-sm admin-subtab" data-subtab="themis">Kết nối Themis & Mạng Radmin</button>
+        </div>
+
+        <!-- ADMIN: USERS -->
+        <div id="admin-subtab-users" class="admin-panel active">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Tạo tài khoản mới</h3>
+              <form id="admin-create-user-form" class="form-stack">
+                <div class="field-row">
+                  <div class="field">
+                    <label>Tên đăng nhập</label>
+                    <input id="new-user-name" required placeholder="vd: hs01" />
+                  </div>
+                  <div class="field">
+                    <label>Họ và tên</label>
+                    <input id="new-user-fullname" placeholder="vd: Nguyễn Văn A" />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label>Mật khẩu</label>
+                    <input id="new-user-pw" type="text" required placeholder="Mật khẩu..." />
+                  </div>
+                  <div class="field">
+                    <label>Vai trò</label>
+                    <select id="new-user-role" class="select-input">
+                      <option value="Contestant">Thí sinh (Contestant)</option>
+                      <option value="Admin">Quản trị (Admin)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Thêm tài khoản</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Tạo hàng loạt (Import danh sách)</h3>
+              <p class="muted small">Mỗi dòng: <code>username,password,Họ Tên</code></p>
+              <textarea id="bulk-users-input" class="code-editor small-editor" placeholder="hs01,123456,Nguyễn Văn A&#10;hs02,123456,Trần Thị B"></textarea>
+              <div class="submit-footer">
+                <span id="bulk-users-result" class="muted"></span>
+                <button id="btn-bulk-users" class="btn btn-outline btn-sm">Import tài khoản</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Danh sách tài khoản</h3>
+              <button id="btn-refresh-users" class="btn btn-ghost btn-xs">↻ Làm mới</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ tên</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Đăng nhập gần nhất</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN: PROBLEMS -->
+        <div id="admin-subtab-problems" class="admin-panel hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3>Thêm / Sửa bài tập</h3>
+              <button id="btn-scan-tasks" class="btn btn-outline btn-sm">Quét bài từ thư mục Tasks của Themis</button>
+            </div>
+            <form id="admin-problem-form" class="form-stack">
+              <div class="field-row-4">
+                <div class="field">
+                  <label>Mã bài (khớp tên thư mục Themis)</label>
+                  <input id="edit-prob-code" required placeholder="vd: SUM" />
+                </div>
+                <div class="field">
+                  <label>Tên bài</label>
+                  <input id="edit-prob-title" placeholder="vd: Tổng hai số" />
+                </div>
+                <div class="field">
+                  <label>Điểm tối đa</label>
+                  <input id="edit-prob-maxscore" type="number" step="0.5" value="10" />
+                </div>
+                <div class="field">
+                  <label>Thứ tự</label>
+                  <input id="edit-prob-order" type="number" value="1" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Giới hạn thời gian (giây)</label>
+                  <input id="edit-prob-time" type="number" step="0.1" value="1.0" />
+                </div>
+                <div class="field">
+                  <label>Giới hạn bộ nhớ (MB)</label>
+                  <input id="edit-prob-mem" type="number" value="256" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Đề bài (Text / Mô tả)</label>
+                <textarea id="edit-prob-stmt" class="code-editor small-editor" placeholder="Nhập đề bài hoặc hướng dẫn Input/Output..."></textarea>
+              </div>
+              <div class="submit-footer">
+                <span id="admin-prob-msg" class="muted"></span>
+                <button type="submit" class="btn btn-primary btn-sm">Lưu bài tập</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Danh sách bài tập hiện tại</h3>
+              <button id="btn-reset-problems-list" type="button" class="btn btn-danger btn-xs">🗑️ Xóa tất cả bài tập</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Thứ tự</th>
+                    <th>Mã bài</th>
+                    <th>Tên bài</th>
+                    <th>Điểm tối đa</th>
+                    <th>Giới hạn</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-problems-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN: THEMIS & NETWORK -->
+        <div id="admin-subtab-themis" class="admin-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Cấu hình kết nối Themis</h3>
+                <button id="btn-sync-now" class="btn btn-primary btn-sm">Đồng bộ Logs ngay</button>
+              </div>
+              <form id="admin-themis-form" class="form-stack">
+                <div class="field">
+                  <label>Tên kỳ thi / Web OJ</label>
+                  <input id="cfg-contest-title" required />
+                </div>
+                <div class="field">
+                  <label>Thư mục chứa bài làm của học sinh (SubmissionsDir) <span id="status-sub-dir" class="dir-status"></span></label>
+                  <div class="input-with-btn">
+                    <input id="cfg-submissions-dir" required placeholder="vd: D:\ChamBai\BaiLam" />
+                    <button type="button" class="btn btn-outline btn-sm btn-pick-dir" data-target="cfg-submissions-dir">📁 Chọn...</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Thư mục chứa test đề bài (TasksDir) <span id="status-tasks-dir" class="dir-status"></span></label>
+                  <div class="input-with-btn">
+                    <input id="cfg-tasks-dir" placeholder="vd: D:\ChamBai\Test" />
+                    <button type="button" class="btn btn-outline btn-sm btn-pick-dir" data-target="cfg-tasks-dir">📁 Chọn...</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Thư mục Logs chấm bài của Themis (để trống = tự lấy thư mục Logs bên trong thư mục bài làm) <span id="status-logs-dir" class="dir-status"></span></label>
+                  <div class="input-with-btn">
+                    <input id="cfg-logs-dir" placeholder="Tự động: <Thư mục bài làm>\Logs" />
+                    <button type="button" class="btn btn-outline btn-sm btn-pick-dir" data-target="cfg-logs-dir">📁 Chọn...</button>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label>Kiểu đặt tên file nộp cho Themis</label>
+                    <select id="cfg-naming-mode" class="select-input">
+                      <option value="BracketPrefix">[username][problem].ext (Chuẩn Themis Online)</option>
+                      <option value="UserSubfolder">username\problem.ext (Thư mục theo thí sinh)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Chu kỳ tự động đồng bộ (giây)</label>
+                    <input id="cfg-sync-interval" type="number" min="1" max="60" value="2" />
+                  </div>
+                </div>
+                <div class="submit-footer">
+                  <span id="cfg-sync-status" class="muted"></span>
+                  <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Nhật ký truy cập (Radmin VPN)</h3>
+                <button id="btn-refresh-logs" class="btn btn-ghost btn-xs">↻</button>
+              </div>
+              <div class="table-wrap small-table">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>IP</th>
+                      <th>Tài khoản</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-access-logs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Dọn dẹp dữ liệu nhanh (Reset kỳ thi)</h3>
+                <p class="muted">Xóa nhanh dữ liệu trên Web mà không cần tắt server (giữ nguyên tài khoản và cấu hình Themis).</p>
+              </div>
+              <div class="lb-actions">
+                <button id="btn-reset-submissions" type="button" class="btn btn-danger btn-sm">🗑️ Reset bài nộp & Bảng xếp hạng</button>
+                <button id="btn-reset-problems" type="button" class="btn btn-danger btn-sm">🗑️ Xóa tất cả bài tập</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="pw-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Đổi mật khẩu</h3>
+      <form id="change-pw-form" class="form-stack">
+        <div class="field">
+          <label>Mật khẩu hiện tại</label>
+          <input id="cpw-current" type="password" required />
+        </div>
+        <div class="field">
+          <label>Mật khẩu mới</label>
+          <input id="cpw-new" type="password" required />
+        </div>
+        <div id="cpw-msg" class="muted"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-close-pw-modal" class="btn btn-ghost btn-sm">Hủy</button>
+          <button type="submit" class="btn btn-primary btn-sm">Lưu mật khẩu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DIRECTORY PICKER MODAL -->
+  <div id="dir-picker-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="card-header">
+        <h3>Chọn thư mục trên máy chủ</h3>
+        <button type="button" id="btn-close-dir-modal" class="btn btn-ghost btn-xs">✕</button>
+      </div>
+      <div class="dir-nav">
+        <button type="button" id="btn-dir-up" class="btn btn-outline btn-xs">⬆ Lên thư mục cha</button>
+        <code id="dir-current-path" class="dir-path-box">Ổ đĩa</code>
+      </div>
+      <div id="dir-list" class="dir-list"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-dir" class="btn btn-ghost btn-sm">Hủy</button>
+        <button type="button" id="btn-select-this-dir" class="btn btn-primary btn-sm">Chọn thư mục này</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
